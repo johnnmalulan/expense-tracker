@@ -49,7 +49,10 @@ function validateAmount(raw: string): { cents: number } | { error: string } {
   return { cents };
 }
 
-export function validateExpenseInput(input: ExpenseInput): ValidationResult {
+export function validateExpenseInput(
+  input: ExpenseInput,
+  today: string = todayLocalISODate(),
+): ValidationResult {
   const errors: ExpenseErrors = {};
 
   const description = input.description.trim();
@@ -60,6 +63,7 @@ export function validateExpenseInput(input: ExpenseInput): ValidationResult {
 
   const date = input.date.trim();
   if (date === "") errors.date = "Date is required.";
+  else if (date > today) errors.date = "Date cannot be in the future.";
 
   if (Object.keys(errors).length > 0 || "error" in amount) {
     return { ok: false, errors };
@@ -93,10 +97,53 @@ export function formatCents(cents: number): string {
   return centsFormatter.format(cents / 100);
 }
 
-export function todayLocalISODate(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
+/** The local calendar date of a timestamp, as "YYYY-MM-DD". */
+export function localISODate(ms: number): string {
+  const date = new Date(ms);
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
+}
+
+export function todayLocalISODate(): string {
+  return localISODate(Date.now());
+}
+
+/** A calendar month, "YYYY-MM". Compares chronologically as a string. */
+export type MonthKey = string;
+
+export function monthOf(date: string): MonthKey {
+  return date.slice(0, 7);
+}
+
+export function currentMonth(today: string = todayLocalISODate()): MonthKey {
+  return monthOf(today);
+}
+
+export function shiftMonth(month: MonthKey, delta: number): MonthKey {
+  const [year, mon] = month.split("-").map(Number);
+  const index = year * 12 + (mon - 1) + delta;
+  const y = Math.floor(index / 12);
+  const m = (index % 12) + 1;
+  return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}`;
+}
+
+const monthFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** "2026-12" → "December 2026", independent of the local time zone. */
+export function formatMonth(month: MonthKey): string {
+  const [year, mon] = month.split("-").map(Number);
+  return monthFormatter.format(Date.UTC(year, mon - 1, 1));
+}
+
+export function expensesInMonth(
+  expenses: readonly Expense[],
+  month: MonthKey,
+): Expense[] {
+  return expenses.filter((e) => monthOf(e.date) === month);
 }

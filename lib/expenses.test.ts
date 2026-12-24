@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   createExpense,
+  currentMonth,
+  expensesInMonth,
+  formatMonth,
+  localISODate,
+  monthOf,
+  shiftMonth,
   formatCents,
   sortExpenses,
   todayLocalISODate,
@@ -70,6 +76,28 @@ describe("validateExpenseInput", () => {
     const result = validateExpenseInput({ ...valid, date: "" });
     expect(result.ok).toBe(false);
     expect(!result.ok && result.errors.date).toMatch(/required/i);
+  });
+
+  test("rejects a date after today", () => {
+    const result = validateExpenseInput({ ...valid, date: "2026-12-25" }, "2026-12-24");
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.errors.date).toBe("Date cannot be in the future.");
+  });
+
+  test.each(["2026-12-24", "2025-01-01"])("accepts date %s on or before today", (date) => {
+    const result = validateExpenseInput({ ...valid, date }, "2026-12-24");
+    expect(result.ok).toBe(true);
+  });
+
+  test("defaults today to the local clock", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 24, 12));
+    try {
+      expect(validateExpenseInput({ ...valid, date: "2026-12-25" }).ok).toBe(false);
+      expect(validateExpenseInput({ ...valid, date: "2026-12-24" }).ok).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("reports every invalid field at once", () => {
@@ -171,5 +199,44 @@ describe("todayLocalISODate", () => {
 
   test("matches the YYYY-MM-DD shape for the real clock", () => {
     expect(todayLocalISODate()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("month helpers", () => {
+  afterEach(() => vi.useRealTimers());
+
+  test("monthOf takes the YYYY-MM part of a date", () => {
+    expect(monthOf("2026-12-20")).toBe("2026-12");
+  });
+
+  test("shiftMonth crosses year boundaries both ways", () => {
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+    expect(shiftMonth("2025-12", 1)).toBe("2026-01");
+    expect(shiftMonth("2026-06", -1)).toBe("2026-05");
+    expect(shiftMonth("2026-06", 0)).toBe("2026-06");
+  });
+
+  test("formatMonth names the month and year", () => {
+    expect(formatMonth("2026-12")).toBe("December 2026");
+    expect(formatMonth("2026-01")).toBe("January 2026");
+  });
+
+  test("currentMonth follows the local clock", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 24, 12));
+    expect(currentMonth()).toBe("2026-12");
+    expect(currentMonth("2027-03-01")).toBe("2027-03");
+  });
+
+  test("localISODate formats a timestamp as a local date", () => {
+    expect(localISODate(new Date(2026, 10, 5, 23, 30).getTime())).toBe("2026-11-05");
+  });
+
+  test("expensesInMonth keeps only that month", () => {
+    const nov = expense({ description: "Rent", date: "2026-11-30" });
+    const dec = expense({ description: "Coffee", date: "2026-12-01" });
+    expect(expensesInMonth([nov, dec], "2026-12")).toEqual([dec]);
+    expect(expensesInMonth([nov, dec], "2026-11")).toEqual([nov]);
+    expect(expensesInMonth([nov, dec], "2026-10")).toEqual([]);
   });
 });

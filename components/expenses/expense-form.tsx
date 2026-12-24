@@ -23,6 +23,9 @@ function emptyInput(): ExpenseInput {
 export function ExpenseForm({ onAdd }: ExpenseFormProps) {
   const id = useId();
   const [input, setInput] = useState<ExpenseInput>(emptyInput);
+  // Upper bound for the native date picker; validation still checks the
+  // clock at submit time.
+  const [maxDate, setMaxDate] = useState(todayLocalISODate);
   const [errors, setErrors] = useState<ExpenseErrors>({});
 
   function update(field: keyof ExpenseInput, value: string) {
@@ -38,6 +41,7 @@ export function ExpenseForm({ onAdd }: ExpenseFormProps) {
     }
     onAdd(result.value);
     setInput(emptyInput());
+    setMaxDate(todayLocalISODate());
     setErrors({});
   }
 
@@ -103,6 +107,7 @@ export function ExpenseForm({ onAdd }: ExpenseFormProps) {
         <Input
           {...a11y("date")}
           type="date"
+          max={maxDate}
           value={input.date}
           onChange={(e) => update("date", e.target.value)}
         />

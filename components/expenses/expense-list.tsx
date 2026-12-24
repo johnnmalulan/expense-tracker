@@ -12,14 +12,16 @@ import { formatCents, type Expense } from "@/lib/expenses";
 
 type ExpenseListProps = {
   expenses: readonly Expense[];
+  /** Display label of the month shown, e.g. "December 2026". */
+  monthLabel: string;
   onDelete: (id: string) => void;
 };
 
-export function ExpenseList({ expenses, onDelete }: ExpenseListProps) {
+export function ExpenseList({ expenses, monthLabel, onDelete }: ExpenseListProps) {
   if (expenses.length === 0) {
     return (
       <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-        No expenses yet. Add your first one above.
+        No expenses in {monthLabel} yet.
       </p>
     );
   }

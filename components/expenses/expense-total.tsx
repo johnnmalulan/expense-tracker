@@ -3,13 +3,15 @@ import { formatCents } from "@/lib/expenses";
 
 type ExpenseTotalProps = {
   cents: number;
+  /** Display label of the month totalled, e.g. "December 2026". */
+  monthLabel: string;
 };
 
-export function ExpenseTotal({ cents }: ExpenseTotalProps) {
+export function ExpenseTotal({ cents, monthLabel }: ExpenseTotalProps) {
   return (
     <Card>
       <CardHeader>
-        <CardDescription>Total spent</CardDescription>
+        <CardDescription>Total for {monthLabel}</CardDescription>
       </CardHeader>
       <CardContent>
         <p
