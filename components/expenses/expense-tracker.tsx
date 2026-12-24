@@ -65,7 +65,7 @@ export function ExpenseTracker() {
       {saveFailed && (
         <p
           role="alert"
-          className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className="rounded-lg border border-destructive/50 px-3 py-2 text-sm text-destructive"
         >
           Couldn&apos;t save to this browser. Your latest changes will be lost
           when you leave or refresh the page.

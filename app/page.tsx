@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { ExpenseTracker } from "@/components/expenses/expense-tracker";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 function TrackerSkeleton() {
   return (
@@ -14,11 +15,14 @@ function TrackerSkeleton() {
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-12 sm:px-8">
-      <header className="grid gap-1">
-        <h1 className="text-3xl font-semibold tracking-tight">Expense tracker</h1>
-        <p className="text-muted-foreground">
-          Record what you spend. Everything stays in this browser.
-        </p>
+      <header className="flex items-start justify-between gap-4">
+        <div className="grid gap-1">
+          <h1 className="text-3xl font-semibold tracking-tight">Expense tracker</h1>
+          <p className="text-muted-foreground">
+            Record what you spend. Everything stays in this browser.
+          </p>
+        </div>
+        <ThemeToggle />
       </header>
       <Suspense fallback={<TrackerSkeleton />}>
         <ExpenseTracker />
